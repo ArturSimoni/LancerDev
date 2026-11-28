@@ -19,8 +19,8 @@ const howItWorks = [
   {
     number: '03',
     icon: '◇',
-    title: 'Pagamento em garantia',
-    desc: 'O pagamento é realizado antes da execução e segue as condições da plataforma.'
+    title: 'Pagamento via Pix',
+    desc: 'Pague cada marco aprovado do projeto via Pix.'
   },
   {
     number: '04',
@@ -33,7 +33,7 @@ const howItWorks = [
 const stats = [
   { value: 'Por etapas', label: 'Projetos organizados' },
   { value: 'Para devs', label: 'Especializada em tecnologia' },
-  { value: 'Escrow', label: 'Pagamento em garantia' }
+  { value: 'Pix', label: 'Pagamento simples e direto' }
 ];
 
 export default function Home() {

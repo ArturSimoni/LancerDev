@@ -8,6 +8,7 @@ export default function BuscarProjetos() {
   const navigate = useNavigate();
 
   const [projects, setProjects] = useState([]);
+  const [searchTerm, setSearchTerm] = useState('');
   const [project, setProject] = useState(null);
   const [loading, setLoading] = useState(true);
   const [coverText, setCoverText] = useState('');
@@ -71,6 +72,26 @@ export default function BuscarProjetos() {
     (sum, milestone) => sum + Number(milestone.amount || 0),
     0
   );
+
+  const normalizedSearchTerm = searchTerm
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  const filteredProjects = projects.filter(projectItem => {
+    const searchableText = [
+      projectItem.title,
+      projectItem.description,
+      projectItem.client?.name
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+
+    return searchableText.includes(normalizedSearchTerm);
+  });
 
   const formatCurrency = value =>
     Number(value || 0).toLocaleString('pt-BR', {
@@ -145,9 +166,19 @@ export default function BuscarProjetos() {
           <div>
             <h2>Explore os projetos</h2>
             <span>
-              {projects.length} {projects.length === 1 ? 'projeto encontrado' : 'projetos encontrados'}
+              {filteredProjects.length} {filteredProjects.length === 1 ? 'projeto encontrado' : 'projetos encontrados'}
             </span>
           </div>
+          <label className="buscar-search">
+            <span aria-hidden="true">⌕</span>
+            <input
+              type="search"
+              value={searchTerm}
+              onChange={event => setSearchTerm(event.target.value)}
+              placeholder="Buscar por título, descrição ou cliente"
+              aria-label="Buscar projetos por título, descrição ou cliente"
+            />
+          </label>
         </div>
 
         {projects.length === 0 ? (
@@ -159,9 +190,22 @@ export default function BuscarProjetos() {
               conferir novos projetos.
             </p>
           </section>
+        ) : filteredProjects.length === 0 ? (
+          <section className="buscar-empty">
+            <div className="buscar-empty-icon">⌕</div>
+            <h3>Nenhum projeto encontrado</h3>
+            <p>Não encontramos projetos para “{searchTerm}”. Tente outro termo.</p>
+            <button
+              type="button"
+              className="buscar-clear-search"
+              onClick={() => setSearchTerm('')}
+            >
+              Limpar busca
+            </button>
+          </section>
         ) : (
           <div className="buscar-project-grid">
-            {projects.map(projectItem => (
+            {filteredProjects.map(projectItem => (
               <article className="buscar-project-card" key={projectItem.id}>
                 <div className="buscar-card-top">
                   <span className="buscar-project-tag">Projeto</span>
@@ -525,6 +569,51 @@ const styles = `
   .buscar-results-header span {
     color: #858585;
     font-size: 13px;
+  }
+
+  .buscar-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: min(390px, 100%);
+    padding: 0 14px;
+    border: 1px solid #333;
+    border-radius: 10px;
+    background: #111;
+    color: #ff7a1a;
+  }
+
+  .buscar-search:focus-within {
+    border-color: #ff7a1a;
+  }
+
+  .buscar-search span {
+    font-size: 22px;
+  }
+
+  .buscar-search input {
+    width: 100%;
+    min-width: 0;
+    padding: 13px 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: #f5f5f5;
+    font: inherit;
+  }
+
+  .buscar-search input::placeholder {
+    color: #777;
+  }
+
+  .buscar-clear-search {
+    padding: 9px 14px;
+    border: 1px solid #ff7a1a;
+    border-radius: 8px;
+    background: transparent;
+    color: #ff7a1a;
+    cursor: pointer;
+    font: inherit;
   }
 
   .buscar-project-grid {
@@ -1120,6 +1209,17 @@ const styles = `
 
     .buscar-header-icon {
       display: none;
+    }
+
+    .buscar-results-header {
+      align-items: stretch;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .buscar-search {
+      width: 100%;
+      box-sizing: border-box;
     }
 
     .buscar-project-card {

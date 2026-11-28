@@ -22,7 +22,7 @@ export default function PagamentoSucesso() {
         <p style={s.text}>
           {isPending
             ? 'Seu pagamento está sendo processado. Você será notificado quando for confirmado.'
-            : 'O valor foi recebido e está em escrow. Será liberado ao freelancer conforme os marcos forem aprovados.'}
+            : 'O pagamento via Pix foi confirmado e o marco será atualizado no projeto.'}
         </p>
         <p style={s.redirect}>Redirecionando para o painel em 5 segundos...</p>
         <button onClick={() => navigate('/dashboard')} style={s.btn}>

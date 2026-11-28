@@ -7,10 +7,8 @@ export default function GerenciarPropostas() {
   const { projectId } = useParams();
 
   const [proposals, setProposals] = useState([]);
-  const [payment, setPayment] = useState(null);
 
   const [loading, setLoading] = useState(true);
-  const [loadingPayment, setLoadingPayment] = useState(true);
   const [accepting, setAccepting] = useState(null);
 
   async function loadProposals() {
@@ -31,32 +29,10 @@ export default function GerenciarPropostas() {
     }
   }
 
-  async function loadPayment() {
-    try {
-      const response = await api.get(
-        `/payments/projeto/${projectId}`
-      );
-
-      setPayment(response.data);
-
-    } catch (error) {
-      console.error(
-        'Erro ao buscar pagamento:',
-        error
-      );
-
-      setPayment(null);
-
-    } finally {
-      setLoadingPayment(false);
-    }
-  }
-
   useEffect(() => {
     if (!projectId) return;
 
     loadProposals();
-    loadPayment();
   }, [projectId]);
 
 
@@ -89,9 +65,6 @@ export default function GerenciarPropostas() {
       // Atualiza as propostas
       await loadProposals();
 
-      // Verifica se já existe pagamento
-      await loadPayment();
-
     } catch (error) {
       console.error(
         'Erro ao aprovar proposta:',
@@ -114,119 +87,12 @@ export default function GerenciarPropostas() {
   }
 
 
-  /*
-   * Verifica se existe uma proposta aceita.
-   */
-  const acceptedProposal = proposals.find(
-    (proposal) =>
-      proposal.status === 'accepted'
-  );
-
-
-  /*
-   * Verifica o status do pagamento.
-   */
-  const paymentPaid =
-    payment?.status === 'paid';
-
-  const paymentPending =
-    payment?.status === 'pending';
-
-
   return (
     <div style={styles.container}>
 
       <h3 style={styles.title}>
         Candidatos & Propostas Recebidas
       </h3>
-
-
-      {/* ==================================================
-          PAGAMENTO CONFIRMADO
-      ================================================== */}
-
-      {acceptedProposal && paymentPaid && (
-        <div style={styles.paymentSuccess}>
-
-          <div style={styles.paymentIcon}>
-            ✓
-          </div>
-
-          <div style={styles.paymentContent}>
-
-            <h3 style={styles.paymentSuccessTitle}>
-              Pagamento confirmado!
-            </h3>
-
-            <p style={styles.paymentSuccessText}>
-              O pagamento foi recebido com sucesso.
-              O projeto está pronto para ser iniciado.
-            </p>
-
-          </div>
-
-          <div style={styles.paidBadge}>
-            ✓ Pago
-          </div>
-
-        </div>
-      )}
-
-
-      {/* ==================================================
-          PAGAMENTO PENDENTE
-      ================================================== */}
-
-      {acceptedProposal &&
-        !loadingPayment &&
-        paymentPending && (
-          <div style={styles.paymentPending}>
-
-            <div>
-              <h3 style={styles.paymentPendingTitle}>
-                Contrato fechado!
-              </h3>
-
-              <p style={styles.paymentPendingText}>
-                O contrato foi fechado, mas o pagamento
-                ainda está aguardando confirmação.
-              </p>
-            </div>
-
-            <div style={styles.pendingBadge}>
-              Aguardando pagamento
-            </div>
-
-          </div>
-        )}
-
-
-      {/* ==================================================
-          NENHUM PAGAMENTO REGISTRADO
-      ================================================== */}
-
-      {acceptedProposal &&
-        !loadingPayment &&
-        !payment && (
-          <div style={styles.paymentPending}>
-
-            <div>
-              <h3 style={styles.paymentPendingTitle}>
-                Contrato fechado!
-              </h3>
-
-              <p style={styles.paymentPendingText}>
-                Para liberar o projeto, realize o
-                pagamento em escrow.
-              </p>
-            </div>
-
-            <div style={styles.pendingBadge}>
-              Pagamento pendente
-            </div>
-
-          </div>
-        )}
 
 
       {/* ==================================================
@@ -277,43 +143,24 @@ export default function GerenciarPropostas() {
                 {prop.coverText}
               </p>
 
-
               <div style={styles.milestonesPreview}>
-
-                <h5
-                  style={{
-                    margin: '0 0 8px 0',
-                    fontSize: '12px',
-                    color: '#ff6b00'
-                  }}
-                >
+                <h5 style={styles.milestonesTitle}>
                   ETAPAS SUGERIDAS:
                 </h5>
 
-                {prop.milestones?.map(
-                  (m, i) => (
+                {prop.milestones?.map((milestone, index) => (
+                  <div
+                    key={milestone.id || index}
+                    style={styles.previewRow}
+                  >
+                    <span>{milestone.title}</span>
 
-                    <div
-                      key={i}
-                      style={styles.previewRow}
-                    >
-
-                      <span>
-                        {m.title}
-                      </span>
-
-                      <strong>
-                        R$ {Number(m.amount)
-                          .toLocaleString('pt-BR')}
-                      </strong>
-
-                    </div>
-
-                  )
-                )}
-
+                    <strong>
+                      R$ {Number(milestone.amount).toLocaleString('pt-BR')}
+                    </strong>
+                  </div>
+                ))}
               </div>
-
 
               {/* ==================================================
                   PROPOSTA AINDA NÃO ACEITA
@@ -352,20 +199,6 @@ export default function GerenciarPropostas() {
 
               )}
 
-
-              {/* ==================================================
-                  PROPOSTA ACEITA + PAGAMENTO PAGO
-              ================================================== */}
-
-              {prop.status === 'accepted' &&
-                paymentPaid && (
-
-                  <div style={styles.projectReady}>
-                    ✓ Pagamento confirmado — projeto
-                    liberado para início.
-                  </div>
-
-                )}
 
             </div>
 
@@ -440,9 +273,16 @@ const styles = {
     border: '1px dashed #333'
   },
 
+  milestonesTitle: {
+    margin: '0 0 8px',
+    fontSize: '12px',
+    color: '#ff6b00'
+  },
+
   previewRow: {
     display: 'flex',
     justifyContent: 'space-between',
+    gap: '12px',
     fontSize: '13px',
     color: '#aaa',
     marginTop: '6px'
@@ -469,117 +309,5 @@ const styles = {
     marginBottom: '10px'
   },
 
-
-  // ================================================
-  // PAGAMENTO CONFIRMADO
-  // ================================================
-
-  paymentSuccess: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '15px',
-    backgroundColor: '#061f0d',
-    border: '1px solid #006b2b',
-    borderRadius: '8px',
-    padding: '18px 20px',
-    marginBottom: '20px'
-  },
-
-  paymentIcon: {
-    width: '42px',
-    height: '42px',
-    borderRadius: '50%',
-    backgroundColor: '#00c851',
-    color: '#000',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    fontSize: '24px',
-    fontWeight: 'bold',
-    flexShrink: 0
-  },
-
-  paymentContent: {
-    flex: 1
-  },
-
-  paymentSuccessTitle: {
-    color: '#00c851',
-    margin: '0 0 5px',
-    fontSize: '16px'
-  },
-
-  paymentSuccessText: {
-    color: '#aaa',
-    margin: 0,
-    fontSize: '13px',
-    lineHeight: '1.5'
-  },
-
-  paidBadge: {
-    backgroundColor: '#063d1c',
-    color: '#00c851',
-    padding: '7px 12px',
-    borderRadius: '20px',
-    fontSize: '12px',
-    fontWeight: 'bold',
-    whiteSpace: 'nowrap'
-  },
-
-
-  // ================================================
-  // PAGAMENTO PENDENTE
-  // ================================================
-
-  paymentPending: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: '20px',
-    backgroundColor: '#101a12',
-    border: '1px solid #285c35',
-    borderRadius: '8px',
-    padding: '18px 20px',
-    marginBottom: '20px'
-  },
-
-  paymentPendingTitle: {
-    color: '#00c851',
-    margin: '0 0 5px',
-    fontSize: '16px'
-  },
-
-  paymentPendingText: {
-    color: '#aaa',
-    margin: 0,
-    fontSize: '13px',
-    lineHeight: '1.5'
-  },
-
-  pendingBadge: {
-    backgroundColor: '#2b2b2b',
-    color: '#aaa',
-    padding: '7px 12px',
-    borderRadius: '20px',
-    fontSize: '12px',
-    fontWeight: 'bold',
-    whiteSpace: 'nowrap'
-  },
-
-
-  // ================================================
-  // PROJETO LIBERADO
-  // ================================================
-
-  projectReady: {
-    marginTop: '15px',
-    padding: '10px 12px',
-    backgroundColor: '#061f0d',
-    border: '1px solid #006b2b',
-    borderRadius: '5px',
-    color: '#00c851',
-    fontSize: '13px',
-    fontWeight: 'bold'
-  }
 
 };
